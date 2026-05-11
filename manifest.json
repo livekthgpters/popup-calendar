@@ -1,0 +1,10 @@
+{
+  "id": "popup-calendar",
+  "name": "Popup Calendar",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Open Daily notes from a keyboard and mobile friendly popup calendar.",
+  "author": "",
+  "authorUrl": "",
+  "isDesktopOnly": false
+}

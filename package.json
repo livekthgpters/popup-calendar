@@ -1,0 +1,33 @@
+{
+  "name": "popup-calendar",
+  "version": "0.1.0",
+  "description": "Obsidian popup calendar plugin for opening Daily notes.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "deploy": "npm run build && node scripts/deploy.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -noEmit -skipLibCheck"
+  },
+  "keywords": [
+    "obsidian",
+    "plugin",
+    "calendar",
+    "daily-notes"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.30",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.25.0",
+    "obsidian": "^1.8.7",
+    "tslib": "^2.6.2",
+    "typescript": "^5.4.5",
+    "vitest": "^3.0.8"
+  },
+  "dependencies": {
+    "moment": "^2.30.1"
+  }
+}
