@@ -9,6 +9,7 @@ export function bindLongPress(
   el: HTMLElement,
   date: Moment,
   onOpen: (date: Moment, mode: OpenMode) => Promise<void>,
+  onSelect?: (date: Moment) => void,
 ): void {
   let timeoutId: number | null = null;
   let startX = 0;
@@ -38,6 +39,9 @@ export function bindLongPress(
       menu.addItem((item) => item.setTitle('Open').setIcon('file').onClick(() => void onOpen(date, 'current')));
       menu.addItem((item) => item.setTitle('New tab').setIcon('file-plus').onClick(() => void onOpen(date, 'tab')));
       menu.addItem((item) => item.setTitle('Split').setIcon('separator-horizontal').onClick(() => void onOpen(date, 'split')));
+      if (onSelect) {
+        menu.addItem((item) => item.setTitle('Select').setIcon('check-square').onClick(() => onSelect(date)));
+      }
       menu.showAtPosition({ x: startX, y: startY });
       timeoutId = null;
     }, LONG_PRESS_MS);

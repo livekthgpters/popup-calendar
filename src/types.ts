@@ -29,7 +29,11 @@ export interface CalendarDay {
 }
 
 export interface CalendarCallbacks {
-  onSelectDate: (date: Moment) => void;
+  onSelectDate: (date: Moment, action: DateSelectionAction) => void;
   onOpenDate: (date: Moment, mode: OpenMode) => Promise<void>;
+  onOpenSelectedDates: (mode: OpenMode) => Promise<void>;
   onMoveMonth: (delta: number) => void;
+  onSetSelectionMode: (enabled: boolean) => void;
 }
+
+export type DateSelectionAction = 'single' | 'range' | 'toggle';

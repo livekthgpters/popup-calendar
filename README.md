@@ -8,11 +8,13 @@ Obsidian plugin that opens a compact calendar modal and opens or creates Daily n
 - Mobile-only command: `Calendar`
 - Ribbon fallback with the `calendar-days` icon
 - Keyboard navigation: arrows, PageUp/PageDown, Shift+PageUp/PageDown, Home/End, `T`
+- Multi-select: `Shift+Arrow` or `Shift+Click` selects a date range, and `Mod+Click` toggles separate dates
 - Open actions: `Enter`, `Mod+Enter`, `Mod+Shift+Enter`
+- Multi-open: press an open action after selecting multiple dates to open all selected Daily notes
 - Stacked tabs support: when the popout-window action is used from a stacked tab group, the Daily note opens as a new tab immediately to the right of the active tab in the same group
 - Existing Daily note dot markers for files matching the configured date format
 - Missing Daily note creation from a template file
-- Mobile tap, long press action menu, and month swipe
+- Mobile tap, selection mode, long press action menu, and month swipe
 - Settings tab for folder, format, template, open modes, week start, and dot marker
 
 No default hotkey is registered to avoid conflicts with Journals or editor commands. Recommended hotkeys are `Mod+Alt+D` or `Mod+Alt+C`.

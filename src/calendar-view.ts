@@ -1,6 +1,6 @@
 import { Platform } from 'obsidian';
 import type { Moment } from 'moment';
-import { buildCalendarDays } from './date-utils';
+import { buildCalendarDays, dateKey } from './date-utils';
 import { bindLongPress } from './mobile';
 import type { CalendarCallbacks, OpenMode, PluginSettings } from './types';
 
@@ -11,6 +11,8 @@ export class CalendarView {
   private selectedDate: Moment;
   private visibleMonth: Moment;
   private existingNotes: Set<string>;
+  private selectedDateKeys: Set<string>;
+  private selectionMode: boolean;
   private selectedButton: HTMLButtonElement | null = null;
 
   constructor(
@@ -19,6 +21,8 @@ export class CalendarView {
     selectedDate: Moment,
     visibleMonth: Moment,
     existingNotes: Set<string>,
+    selectedDateKeys: Set<string>,
+    selectionMode: boolean,
     callbacks: CalendarCallbacks,
   ) {
     this.containerEl = containerEl;
@@ -26,13 +30,23 @@ export class CalendarView {
     this.selectedDate = selectedDate;
     this.visibleMonth = visibleMonth;
     this.existingNotes = existingNotes;
+    this.selectedDateKeys = selectedDateKeys;
+    this.selectionMode = selectionMode;
     this.callbacks = callbacks;
   }
 
-  update(selectedDate: Moment, visibleMonth: Moment, existingNotes: Set<string>): void {
+  update(
+    selectedDate: Moment,
+    visibleMonth: Moment,
+    existingNotes: Set<string>,
+    selectedDateKeys: Set<string>,
+    selectionMode: boolean,
+  ): void {
     this.selectedDate = selectedDate;
     this.visibleMonth = visibleMonth;
     this.existingNotes = existingNotes;
+    this.selectedDateKeys = selectedDateKeys;
+    this.selectionMode = selectionMode;
     this.render();
   }
 
@@ -69,13 +83,14 @@ export class CalendarView {
     const days = buildCalendarDays(this.visibleMonth, this.selectedDate, this.settings.showExistingNoteDot ? this.existingNotes : new Set(), this.settings.weekStartsOn);
 
     for (const day of days) {
+      const isInSelection = this.selectedDateKeys.has(day.key);
       const button = grid.createEl('button', {
-        cls: this.classesForDay(day),
+        cls: this.classesForDay(day, isInSelection),
         attr: {
           type: 'button',
           role: 'gridcell',
           'aria-label': day.date.format('dddd, MMMM D, YYYY'),
-          'aria-selected': String(day.isSelected),
+          'aria-selected': String(isInSelection),
           tabindex: day.isSelected ? '0' : '-1',
         },
       });
@@ -89,16 +104,34 @@ export class CalendarView {
         button.createSpan({ cls: 'popup-calendar-dot', attr: { 'aria-hidden': 'true' } });
       }
 
-      button.addEventListener('click', () => {
-        this.callbacks.onSelectDate(day.date);
-        if (Platform.isMobile) {
+      button.addEventListener('click', (event) => {
+        if (event.shiftKey) {
+          this.callbacks.onSelectDate(day.date, 'range');
+          return;
+        }
+
+        if (event.metaKey || event.ctrlKey || this.selectionMode) {
+          this.callbacks.onSelectDate(day.date, 'toggle');
+          return;
+        }
+
+        this.callbacks.onSelectDate(day.date, 'single');
+        if (Platform.isMobile && !this.selectionMode) {
           void this.callbacks.onOpenDate(day.date, this.settings.mobileOpenMode);
         }
       });
       button.addEventListener('dblclick', () => void this.callbacks.onOpenDate(day.date, 'current'));
 
       if (Platform.isMobile) {
-        bindLongPress(button, day.date, (date, mode) => this.callbacks.onOpenDate(date, mode));
+        bindLongPress(
+          button,
+          day.date,
+          (date, mode) => this.callbacks.onOpenDate(date, mode),
+          (date) => {
+            this.callbacks.onSetSelectionMode(true);
+            this.callbacks.onSelectDate(date, 'toggle');
+          },
+        );
       }
 
       if (day.isSelected) {
@@ -108,8 +141,27 @@ export class CalendarView {
 
     if (Platform.isMobile) {
       const actions = this.containerEl.createDiv({ cls: 'popup-calendar-mobile-actions' });
-      actions.createEl('button', { text: 'Open', cls: 'mod-cta' }).addEventListener('click', () => void this.callbacks.onOpenDate(this.selectedDate, this.settings.mobileOpenMode));
-      actions.createEl('button', { text: 'New tab' }).addEventListener('click', () => void this.callbacks.onOpenDate(this.selectedDate, this.settings.mobileLongPressOpenMode));
+      const selectionCount = this.selectedDateKeys.size;
+      actions.createEl('button', {
+        text: this.selectionMode ? 'Done' : 'Select',
+      }).addEventListener('click', () => this.callbacks.onSetSelectionMode(!this.selectionMode));
+      actions.createEl('button', {
+        text: selectionCount > 1 ? `Open ${selectionCount}` : 'Open',
+        cls: 'mod-cta',
+      }).addEventListener('click', () => {
+        if (selectionCount > 1) {
+          void this.callbacks.onOpenSelectedDates(this.settings.mobileOpenMode);
+          return;
+        }
+        void this.callbacks.onOpenDate(this.selectedDate, this.settings.mobileOpenMode);
+      });
+      actions.createEl('button', { text: 'New tab' }).addEventListener('click', () => {
+        if (selectionCount > 1) {
+          void this.callbacks.onOpenSelectedDates(this.settings.mobileLongPressOpenMode);
+          return;
+        }
+        void this.callbacks.onOpenDate(this.selectedDate, this.settings.mobileLongPressOpenMode);
+      });
     }
   }
 
@@ -121,10 +173,16 @@ export class CalendarView {
     return labels;
   }
 
-  private classesForDay(day: { isSelected: boolean; isToday: boolean; isOutsideMonth: boolean; hasNote: boolean }): string {
+  private classesForDay(day: { key: string; isSelected: boolean; isToday: boolean; isOutsideMonth: boolean; hasNote: boolean }, isInSelection: boolean): string {
     const classes = ['popup-calendar-day'];
     if (day.isSelected) {
       classes.push('is-selected');
+    }
+    if (isInSelection) {
+      classes.push('is-in-selection');
+    }
+    if (isInSelection && day.key !== dateKey(this.selectedDate)) {
+      classes.push('is-secondary-selected');
     }
     if (day.isToday) {
       classes.push('is-today');

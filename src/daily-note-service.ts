@@ -56,6 +56,14 @@ export class DailyNoteService {
     }
   }
 
+  async openDailyNotes(dates: Moment[], mode: OpenMode): Promise<void> {
+    const sortedDates = [...dates].sort((a, b) => a.valueOf() - b.valueOf());
+    for (const [index, date] of sortedDates.entries()) {
+      const effectiveMode = mode === 'current' && index > 0 ? 'tab' : mode;
+      await this.openDailyNote(date, effectiveMode);
+    }
+  }
+
   private async getOrCreateDailyNote(date: Moment): Promise<TFile | null> {
     const path = dailyNotePath(date, this.settings);
     const existing = this.app.vault.getAbstractFileByPath(path);
